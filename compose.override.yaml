@@ -1,0 +1,70 @@
+# Development settings. `docker compose` merges this file into compose.yaml
+# automatically; it is ignored when you pass -f (as the production commands do).
+#
+# Every published port is bound to BIND_ADDRESS (127.0.0.1 by default), so
+# MySQL, Redis and Mailpit are not reachable from your network.
+
+x-dev-php: &dev-php
+  volumes:
+    - .:/var/www/html
+  extra_hosts:
+    # Lets Xdebug reach your IDE on Linux hosts too (Docker Desktop has it built in).
+    - "host.docker.internal:host-gateway"
+
+services:
+  app:
+    <<: *dev-php
+    environment:
+      XDEBUG_MODE: ${XDEBUG_MODE:-off}
+      XDEBUG_CLIENT_HOST: ${XDEBUG_CLIENT_HOST:-host.docker.internal}
+      XDEBUG_CLIENT_PORT: ${XDEBUG_CLIENT_PORT:-9003}
+      XDEBUG_START_WITH_REQUEST: ${XDEBUG_START_WITH_REQUEST:-trigger}
+
+  queue:
+    <<: *dev-php
+    # queue:listen boots a fresh process per job, so code changes are picked
+    # up without restarting the container. Production uses queue:work.
+    command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=90"]
+
+  scheduler:
+    <<: *dev-php
+
+  nginx:
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./public:/var/www/html/public:ro
+      - ./storage/app/public:/var/www/html/storage/app/public:ro
+
+  mysql:
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${FORWARD_DB_PORT:-3306}:3306"
+
+  redis:
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${FORWARD_REDIS_PORT:-6379}:6379"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${FORWARD_MAILPIT_PORT:-1025}:1025"
+      - "${BIND_ADDRESS:-127.0.0.1}:${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025"
+
+  # Optional Vite dev server: `docker compose --profile vite up -d` or `make vite`.
+  node:
+    image: node:${NODE_VERSION:-24}-alpine
+    profiles: ["vite"]
+    working_dir: /var/www/html
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    command: ["sh", "-c", "[ -d node_modules ] || npm install; exec npm run dev -- --host 0.0.0.0"]
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${VITE_PORT:-5173}:5173"
