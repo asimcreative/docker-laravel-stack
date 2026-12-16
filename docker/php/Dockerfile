@@ -69,3 +69,26 @@ COPY --chmod=0755 docker/php/entrypoint.sh /usr/local/bin/laravel-entrypoint
 
 ENTRYPOINT ["laravel-entrypoint"]
 CMD ["php-fpm"]
+
+###############################################################################
+# dev: development php.ini plus Xdebug (inactive unless XDEBUG_MODE is set).
+###############################################################################
+FROM base AS dev
+
+RUN set -eux; \
+    apk add --no-cache --virtual .xdebug-build-deps $PHPIZE_DEPS linux-headers; \
+    pecl install xdebug; \
+    docker-php-ext-enable xdebug; \
+    apk del .xdebug-build-deps; \
+    rm -rf /tmp/pear ~/.pearrc; \
+    cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
+COPY docker/php/php-dev.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/php/xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
+
+ENV XDEBUG_MODE=off \
+    XDEBUG_CLIENT_HOST=host.docker.internal \
+    XDEBUG_CLIENT_PORT=9003 \
+    XDEBUG_START_WITH_REQUEST=trigger
+
+USER www-data
