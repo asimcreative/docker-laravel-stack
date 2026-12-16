@@ -50,6 +50,8 @@ test('braces are balanced and every statement is terminated', () => {
   assert.equal(rest, '', `text after the last statement: "${rest}"`);
   let depth = 0;
   for (const s of out) {
+    // A directive running onto the next line almost always means a missing ';'.
+    if (s.end === ';') assert.ok(!s.text.includes('\n'), `missing ';' after "${s.text.split('\n')[0]}"`);
     if (s.end === '{') depth++;
     if (s.end === '}') {
       assert.equal(s.text, '', `missing ';' before '}' near "${s.text}"`);
