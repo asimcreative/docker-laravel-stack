@@ -1,6 +1,6 @@
 {
   "name": "docker-laravel-stack",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Static checks for the docker-laravel-stack compose files, Dockerfile, nginx config and scripts.",
   "author": "Muhammad Asim Saleem",

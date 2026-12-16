@@ -1,6 +1,8 @@
 # docker-laravel-stack
 
-A drop-in Docker Compose stack for Laravel 12 and 13. Copy a handful of files into your project, run `make up`, and you get PHP-FPM, Nginx, MySQL, Redis, Mailpit, a queue worker and the scheduler. Files you create inside the containers are owned by your own user, and Xdebug stays off until you turn it on. When you need production, the same setup builds lean images with OPcache tuned and no dev tooling.
+A drop-in Docker Compose stack for Laravel 12 and 13. Copy a handful of files into your project, run `make up`, and you get PHP-FPM, Nginx, MySQL, Redis, Mailpit, a queue worker and the scheduler. Files you create inside the containers are owned by your own user, and Xdebug stays off until you turn it on. An optional production override builds lean images with OPcache tuned and no dev tooling.
+
+> **What is tested:** this repository's tests are static checks of the config files (compose, Dockerfile, nginx, Makefile, entrypoint script). They do not run Docker, so no image is built and no container is started by them. Build and try the stack yourself (see [Testing this repository](#testing-this-repository)) before you rely on it, and treat the production override as a starting point to review, not a finished deployment.
 
 ```
 browser ──▶ nginx :8080 ──▶ app (php-fpm 8.4) ──▶ mysql 8.4
@@ -205,6 +207,8 @@ How it behaves:
 - TLS is not terminated here. Put Caddy, Traefik, a host nginx with Certbot or a cloud load balancer in front, and configure `TrustProxies` in Laravel.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_KEY` and strong database passwords. `LOG_CHANNEL=stderr` sends logs to `docker compose logs`.
 
+Before the first deploy, build and start the production images on a staging machine and check the app, queue and scheduler logs. This repository's tests do not build these images.
+
 To deploy a new version: `git pull`, `make prod-build`, `make prod-up`, then `make prod-migrate` if needed. Compose recreates only the containers whose image changed.
 
 ## Troubleshooting
@@ -252,6 +256,8 @@ They cover:
 - `sh -n` passes, and the entrypoint's helper functions behave as expected (unit tests)
 
 `shellcheck` runs too when it is installed.
+
+What they do **not** cover: no image is built, no container is started, and nothing talks to MySQL, Redis or nginx. To check that part on a machine with Docker, copy the files into a Laravel project and run `make build`, `make up` and `docker compose ps` (all services should become healthy), then `make prod-build` for the production images.
 
 ## License
 

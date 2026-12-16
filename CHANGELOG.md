@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-16
+
+### Changed
+
+- README: states plainly what the tests cover (static checks of the config
+  files) and what they do not (no image is built and no container is started),
+  and how to try the stack yourself before relying on it. The production
+  override is described as a starting point to review, not a finished
+  deployment.
+
 ## [1.0.0] - 2026-12-16
 
 ### Added
