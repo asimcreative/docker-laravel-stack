@@ -1,0 +1,56 @@
+# Production settings, layered on top of compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml build
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d
+#
+# (or `make prod-build` / `make prod-up`). compose.override.yaml is not used,
+# so there are no bind mounts, no Xdebug, no Mailpit and no published
+# database or Redis ports. Only nginx is published.
+#
+# TLS is not terminated here: put a reverse proxy (Caddy, Traefik, a host
+# nginx with Certbot, a load balancer) in front of APP_PORT.
+
+x-prod-php: &prod-php
+  build:
+    target: prod
+  image: ${APP_IMAGE:-laravel-app}:${APP_IMAGE_TAG:-latest}
+  # The image never contains .env (see .dockerignore); the app reads its
+  # settings from the container environment instead.
+  env_file: .env
+  environment:
+    LARAVEL_OPTIMIZE: "true"
+  volumes:
+    - app-storage:/var/www/html/storage
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  app:
+    <<: *prod-php
+
+  queue:
+    <<: *prod-php
+
+  scheduler:
+    <<: *prod-php
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: web
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.4}
+        NODE_VERSION: ${NODE_VERSION:-24}
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    image: ${APP_IMAGE:-laravel-app}-web:${APP_IMAGE_TAG:-latest}
+    ports:
+      - "${APP_PORT:-80}:80"
+    volumes:
+      # Serves files linked through public/storage (uploads etc.).
+      - app-storage:/var/www/html/storage:ro
+
+volumes:
+  # Laravel's storage/ directory, shared by app, queue, scheduler and nginx.
+  app-storage:
