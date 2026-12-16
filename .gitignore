@@ -1,0 +1,13 @@
+# Dependencies for the repository's own test suite
+node_modules/
+
+# Local environment files (never commit real credentials)
+.env
+.env.docker
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
