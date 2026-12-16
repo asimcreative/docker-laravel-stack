@@ -40,6 +40,9 @@ services:
   mysql:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${FORWARD_DB_PORT:-3306}:3306"
+    volumes:
+      # Creates the `testing` database on first start (see the script).
+      - ./docker/mysql/initdb:/docker-entrypoint-initdb.d:ro
 
   redis:
     ports:
