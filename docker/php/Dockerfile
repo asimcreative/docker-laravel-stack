@@ -92,3 +92,69 @@ ENV XDEBUG_MODE=off \
     XDEBUG_START_WITH_REQUEST=trigger
 
 USER www-data
+
+###############################################################################
+# vendor: production Composer dependencies (cached until composer.lock changes).
+###############################################################################
+FROM base AS vendor
+
+USER www-data
+COPY --chown=www-data:www-data composer.json composer.lock ./
+RUN composer install \
+        --no-dev \
+        --no-interaction \
+        --no-progress \
+        --prefer-dist \
+        --no-scripts \
+        --no-autoloader
+
+###############################################################################
+# assets: build the Vite bundle. vendor/ is copied in because some packages
+# (Livewire, Ziggy, Filament, ...) ship JS or CSS that the build imports.
+###############################################################################
+FROM node:${NODE_VERSION}-alpine AS assets
+
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+COPY . .
+COPY --from=vendor /var/www/html/vendor ./vendor
+RUN npm run build
+
+###############################################################################
+# prod: the application image used by app, queue and scheduler in production.
+# No Xdebug, no dev dependencies, OPcache without timestamp checks.
+###############################################################################
+FROM base AS prod
+
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+COPY docker/php/php-prod.ini /usr/local/etc/php/conf.d/zz-app.ini
+
+ENV LARAVEL_OPTIMIZE=true
+
+USER www-data
+
+COPY --chown=www-data:www-data . .
+COPY --chown=www-data:www-data --from=vendor /var/www/html/vendor ./vendor
+COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
+
+# public/storage is created by hand (same result as `artisan storage:link`)
+# so the build does not need a working .env.
+RUN set -eux; \
+    mkdir -p \
+        bootstrap/cache \
+        storage/app/public \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs; \
+    composer dump-autoload --no-dev --optimize --no-interaction; \
+    if [ ! -e public/storage ]; then ln -s ../storage/app/public public/storage; fi
+
+###############################################################################
+# web: nginx with the public/ directory of the prod image baked in.
+###############################################################################
+FROM nginx:alpine AS web
+
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=prod /var/www/html/public /var/www/html/public
