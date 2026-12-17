@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-17
+
+### Fixed
+
+- Production override: `queue` and `scheduler` now wait until `app` is healthy.
+  All three mount the `app-storage` volume, and when they were created at the
+  same time on a fresh volume, Docker could fail with
+  `failed to mkdir .../app-storage/_data/app: file exists` while it filled the
+  volume from the image. Found by the new CI smoke test.
+- `npm test` now runs on Node.js 20. The quoted glob argument only works on
+  Node.js 21 and newer, so the static checks failed to start on Node.js 20.
+
+### Added
+
+- CI on GitHub Actions: the static checks on Node.js 20, 22 and 24, and a smoke
+  test (`tests/smoke/run.sh`) that builds the images, starts the stack against a
+  fresh Laravel app and checks MySQL, Redis and `/up` through nginx.
+
 ## [1.0.1] - 2026-12-16
 
 ### Changed

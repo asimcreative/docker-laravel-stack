@@ -28,11 +28,20 @@ services:
   app:
     <<: *prod-php
 
+  # queue and scheduler wait for app: all three mount the app-storage volume,
+  # and Docker fills a new, empty volume from the image when the first
+  # container mounts it. Starting them together can fail with "file exists".
   queue:
     <<: *prod-php
+    depends_on:
+      app:
+        condition: service_healthy
 
   scheduler:
     <<: *prod-php
+    depends_on:
+      app:
+        condition: service_healthy
 
   nginx:
     build:

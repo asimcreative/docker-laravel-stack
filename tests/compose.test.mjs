@@ -155,6 +155,12 @@ test('production PHP containers are optimised, hardened and read .env at runtime
   }
 });
 
+test('production queue and scheduler start after app, so the shared storage volume is filled once', () => {
+  for (const name of ['queue', 'scheduler']) {
+    assert.equal(prod.services[name].depends_on?.app?.condition, 'service_healthy', `${name} should wait for app`);
+  }
+});
+
 test('database credentials are required, never defaulted', () => {
   const env = base.services.mysql.environment;
   for (const key of ['MYSQL_DATABASE', 'MYSQL_USER', 'MYSQL_PASSWORD', 'MYSQL_ROOT_PASSWORD']) {

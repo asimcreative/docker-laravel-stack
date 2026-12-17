@@ -1,8 +1,10 @@
 # docker-laravel-stack
 
+[![CI](https://github.com/asimcreative/docker-laravel-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/docker-laravel-stack/actions/workflows/ci.yml)
+
 A drop-in Docker Compose stack for Laravel 12 and 13. Copy a handful of files into your project, run `make up`, and you get PHP-FPM, Nginx, MySQL, Redis, Mailpit, a queue worker and the scheduler. Files you create inside the containers are owned by your own user, and Xdebug stays off until you turn it on. An optional production override builds lean images with OPcache tuned and no dev tooling.
 
-> **What is tested:** this repository's tests are static checks of the config files (compose, Dockerfile, nginx, Makefile, entrypoint script). They do not run Docker, so no image is built and no container is started by them. Build and try the stack yourself (see [Testing this repository](#testing-this-repository)) before you rely on it, and treat the production override as a starting point to review, not a finished deployment.
+> **What is tested:** CI builds the images with `docker compose build`, starts the stack against a fresh Laravel app and waits for every healthcheck, runs the migrations against MySQL, writes and reads the Redis cache from Laravel, and gets a 200 from `/up` through nginx. It does this for the development stack (PHP 8.3 with Laravel 12, PHP 8.4 with Laravel 13) and for the production override (PHP 8.4 with Laravel 12 and 13), on GitHub's Ubuntu runners. It does not cover Docker Desktop on macOS or Windows, Xdebug, mail delivery to Mailpit, the Vite dev server, a queue job being processed, TLS, or your own app's dependencies. Treat the production override as a starting point to review, not a finished deployment.
 
 ```
 browser ──▶ nginx :8080 ──▶ app (php-fpm 8.4) ──▶ mysql 8.4
@@ -207,7 +209,7 @@ How it behaves:
 - TLS is not terminated here. Put Caddy, Traefik, a host nginx with Certbot or a cloud load balancer in front, and configure `TrustProxies` in Laravel.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_KEY` and strong database passwords. `LOG_CHANNEL=stderr` sends logs to `docker compose logs`.
 
-Before the first deploy, build and start the production images on a staging machine and check the app, queue and scheduler logs. This repository's tests do not build these images.
+Before the first deploy, build and start the production images on a staging machine and check the app, queue and scheduler logs. CI builds and starts these images for a fresh Laravel app only, not with your app's dependencies, assets or data.
 
 To deploy a new version: `git pull`, `make prod-build`, `make prod-up`, then `make prod-migrate` if needed. Compose recreates only the containers whose image changed.
 
@@ -239,7 +241,9 @@ To deploy a new version: `git pull`, `make prod-build`, `make prod-up`, then `ma
 
 ## Testing this repository
 
-The checks are static and need only Node.js 20+, not Docker:
+Two layers, both run in CI on every push and pull request.
+
+**Static checks** need only Node.js 20+, not Docker:
 
 ```bash
 npm install
@@ -257,7 +261,14 @@ They cover:
 
 `shellcheck` runs too when it is installed.
 
-What they do **not** cover: no image is built, no container is started, and nothing talks to MySQL, Redis or nginx. To check that part on a machine with Docker, copy the files into a Laravel project and run `make build`, `make up` and `docker compose ps` (all services should become healthy), then `make prod-build` for the production images.
+**Smoke test** (`tests/smoke/run.sh`) needs Docker with Compose v2 and a throwaway Laravel app:
+
+```bash
+composer create-project laravel/laravel /tmp/smoke-app
+tests/smoke/run.sh dev /tmp/smoke-app     # or: prod
+```
+
+It copies the stack into the app, merges `.env.docker.example` into its `.env`, runs `docker compose build`, runs `composer install` inside the app image (dev), starts the stack with `--wait`, runs `artisan migrate`, writes and reads a value through the Redis cache, requests `/up` and `/` through nginx, checks that files written in the container belong to your user (dev), and finally removes the containers and volumes.
 
 ## License
 
