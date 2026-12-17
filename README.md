@@ -1,6 +1,11 @@
-# docker-laravel-stack
+# Docker Laravel Stack: Docker Compose for Laravel 12 and 13 with Nginx, MySQL and Redis
+
+docker-laravel-stack is a free, open-source Docker Compose setup for Laravel developers that runs PHP-FPM, Nginx, MySQL, Redis, Mailpit, a queue worker and the scheduler with one `make up`, plus an optional production override. Built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
+
+Get it: `git clone https://github.com/asimcreative/docker-laravel-stack.git`, then copy the files into your Laravel project (see [Quick start](#quick-start-existing-laravel-project)).
 
 [![CI](https://github.com/asimcreative/docker-laravel-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/docker-laravel-stack/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A drop-in Docker Compose stack for Laravel 12 and 13. Copy a handful of files into your project, run `make up`, and you get PHP-FPM, Nginx, MySQL, Redis, Mailpit, a queue worker and the scheduler. Files you create inside the containers are owned by your own user, and Xdebug stays off until you turn it on. An optional production override builds lean images with OPcache tuned and no dev tooling.
 
@@ -11,6 +16,46 @@ browser ──▶ nginx :8080 ──▶ app (php-fpm 8.4) ──▶ mysql 8.4
                                │                 └▶ redis 7
                  queue worker ─┤ scheduler        mailpit (SMTP 1025, UI 8025)
                                └ node / vite (optional)
+```
+
+## Sample output
+
+From the CI smoke test (development stack, PHP 8.4, Laravel 13, a fresh Laravel app in a folder named `app`, GitHub's Ubuntu runner): `docker compose ps` after `docker compose up -d --wait`, then the remaining checks of `tests/smoke/run.sh`. Image pull and build logs are left out.
+
+```text
+NAME              IMAGE                    COMMAND                  SERVICE     CREATED          STATUS                    PORTS
+app-app-1         laravel-app:dev          "laravel-entrypoint …"   app         22 seconds ago   Up 11 seconds (healthy)   9000/tcp
+app-mailpit-1     axllent/mailpit:latest   "/mailpit"               mailpit     22 seconds ago   Up 22 seconds (healthy)   127.0.0.1:1025->1025/tcp, 127.0.0.1:8025->8025/tcp, 1110/tcp
+app-mysql-1       mysql:8.4                "docker-entrypoint.s…"   mysql       22 seconds ago   Up 22 seconds (healthy)   127.0.0.1:3306->3306/tcp, 33060/tcp
+app-nginx-1       nginx:alpine             "/docker-entrypoint.…"   nginx       22 seconds ago   Up 5 seconds (healthy)    127.0.0.1:8080->80/tcp
+app-queue-1       laravel-app:dev          "laravel-entrypoint …"   queue       22 seconds ago   Up 11 seconds             9000/tcp
+app-redis-1       redis:7-alpine           "docker-entrypoint.s…"   redis       22 seconds ago   Up 22 seconds (healthy)   127.0.0.1:6379->6379/tcp
+app-scheduler-1   laravel-app:dev          "laravel-entrypoint …"   scheduler   22 seconds ago   Up 11 seconds             9000/tcp
+
+==> migrate against MySQL
+
+   INFO  Preparing database.
+
+  Creating migration table ....................................... 7.33ms DONE
+
+   INFO  Running migrations.
+
+  0001_01_01_000000_create_users_table .......................... 21.84ms DONE
+  0001_01_01_000001_create_cache_table .......................... 12.34ms DONE
+  0001_01_01_000002_create_jobs_table ........................... 22.76ms DONE
+
+
+==> check Redis from Laravel
+redis ok
+
+==> GET /up through nginx
+/up returned 200
+/ returned 200
+
+==> files written in the container belong to the host user
+owned by uid 1001
+
+==> smoke test passed (dev)
 ```
 
 ## Features
@@ -270,6 +315,32 @@ tests/smoke/run.sh dev /tmp/smoke-app     # or: prod
 
 It copies the stack into the app, merges `.env.docker.example` into its `.env`, runs `docker compose build`, runs `composer install` inside the app image (dev), starts the stack with `--wait`, runs `artisan migrate`, writes and reads a value through the Redis cache, requests `/up` and `/` through nginx, checks that files written in the container belong to your user (dev), and finally removes the containers and volumes.
 
+## FAQ
+
+### Is it free?
+
+Yes. It is open source under the MIT licence. Copy the files into any project, personal or commercial.
+
+### Which Laravel and PHP versions does it support?
+
+Laravel 12 and 13 on PHP 8.3 or 8.4 (`PHP_VERSION`). CI builds and boots the development stack with PHP 8.3 and Laravel 12 and with PHP 8.4 and Laravel 13, and the production override with PHP 8.4 and Laravel 12 and 13.
+
+### Does it work on Windows and macOS?
+
+It runs on Docker Desktop; on Windows use the WSL 2 backend and keep the project inside the WSL filesystem, because bind mounts from the Windows drive are much slower. CI only covers Linux, not Docker Desktop on macOS or Windows.
+
+### Why are files created in the container owned by my user and not root?
+
+The PHP image maps `www-data` to your `HOST_UID` and `HOST_GID` through build args and the containers run as that user, so `storage/`, `vendor/` and generated files stay editable on the host.
+
+### How do I turn on Xdebug?
+
+Set `XDEBUG_MODE=debug` in `.env` and run `docker compose up -d`; no rebuild is needed. You can also switch it per command, for example `docker compose exec -e XDEBUG_MODE=coverage app php artisan test --coverage`.
+
+### Can I use it in production?
+
+There is an optional production override (`compose.prod.yaml`) with baked images, Composer `--no-dev`, the Vite build and tuned OPcache. It does not terminate TLS, and it should be reviewed and tried on staging first; treat it as a starting point, not a finished deployment.
+
 ## License
 
-[MIT](LICENSE) © 2026 Muhammad Asim Saleem. See [asimsaleem.dev](https://www.asimsaleem.dev) for more projects.
+[MIT](LICENSE) © 2026 Muhammad Asim Saleem. Built by [Asim Saleem](https://www.asimsaleem.dev); see the site for more projects.
