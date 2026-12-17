@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Static checks (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install shellcheck
+        run: command -v shellcheck || (sudo apt-get update && sudo apt-get install -y shellcheck)
+      - run: npm ci
+      - run: npm test
+      - name: shellcheck the smoke test
+        run: shellcheck tests/smoke/run.sh
+
+  stack:
+    name: Build and boot (${{ matrix.mode }}, PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: dev, php: '8.3', laravel: '12' }
+          - { mode: dev, php: '8.4', laravel: '13' }
+          - { mode: prod, php: '8.4', laravel: '12' }
+          - { mode: prod, php: '8.4', laravel: '13' }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: stack
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - name: Create a fresh Laravel ${{ matrix.laravel }} app
+        run: composer create-project "laravel/laravel:^${{ matrix.laravel }}.0" app --prefer-dist --no-interaction --no-progress
+      - name: Build, start and check the stack
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: stack/tests/smoke/run.sh ${{ matrix.mode }} "$GITHUB_WORKSPACE/app"
