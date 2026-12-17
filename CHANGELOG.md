@@ -1,53 +1,34 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [1.0.2] - 2026-12-17
 
 ### Fixed
 
-- Production override: `queue` and `scheduler` now wait until `app` is healthy.
-  All three mount the `app-storage` volume, and when they were created at the
-  same time on a fresh volume, Docker could fail with
-  `failed to mkdir .../app-storage/_data/app: file exists` while it filled the
-  volume from the image. Found by the new CI smoke test.
-- `npm test` now runs on Node.js 20. The quoted glob argument only works on
-  Node.js 21 and newer, so the static checks failed to start on Node.js 20.
+- Production override: `queue` and `scheduler` now wait until `app` is healthy. All three mount the `app-storage` volume, and when they were created at the same time on a fresh volume, Docker could fail with `failed to mkdir .../app-storage/_data/app: file exists` while it filled the volume from the image. Found by the new CI smoke test.
+- `npm test` now runs on Node.js 20. The quoted glob argument only works on Node.js 21 and newer, so the static checks failed to start on Node.js 20.
 
 ### Added
 
-- CI on GitHub Actions: the static checks on Node.js 20, 22 and 24, and a smoke
-  test (`tests/smoke/run.sh`) that builds the images, starts the stack against a
-  fresh Laravel app and checks MySQL, Redis and `/up` through nginx.
+- CI on GitHub Actions: the static checks on Node.js 20, 22 and 24, and a smoke test (`tests/smoke/run.sh`) that builds the images, starts the stack against a fresh Laravel app and checks MySQL, Redis and `/up` through nginx.
 
 ## [1.0.1] - 2026-12-16
 
 ### Changed
 
-- README: states plainly what the tests cover (static checks of the config
-  files) and what they do not (no image is built and no container is started),
-  and how to try the stack yourself before relying on it. The production
-  override is described as a starting point to review, not a finished
-  deployment.
+- README: states plainly what the tests cover (static checks of the config files) and what they do not (no image is built and no container is started), and how to try the stack yourself before relying on it. The production override is described as a starting point to review, not a finished deployment.
 
 ## [1.0.0] - 2026-12-16
 
 ### Added
 
-- PHP-FPM image (`php:8.4-fpm-alpine`, 8.3 supported) with pdo_mysql, mbstring,
-  bcmath, intl, zip, gd, opcache, pcntl and redis (PECL), verified at build time.
+- PHP-FPM image (`php:8.4-fpm-alpine`, 8.3 supported) with pdo_mysql, mbstring, bcmath, intl, zip, gd, opcache, pcntl and redis (PECL), verified at build time.
 - `www-data` re-mapped to the host UID/GID via `HOST_UID` / `HOST_GID` build args.
-- Services: app, nginx, mysql 8.4, redis 7, queue worker, scheduler
-  (`schedule:work`), Mailpit and an optional Vite `node` service (`vite` profile).
+- Services: app, nginx, mysql 8.4, redis 7, queue worker, scheduler (`schedule:work`), Mailpit and an optional Vite `node` service (`vite` profile).
 - Healthchecks for php-fpm, nginx, MySQL and Redis with `service_healthy` ordering.
 - Xdebug in the development image, controlled by `XDEBUG_MODE` (off by default).
 - `testing` database created on the first MySQL start.
-- Production override: multi-stage build (Composer `--no-dev`, Vite build),
-  OPcache without timestamp checks, `artisan optimize` on start, shared
-  `storage/` volume, nginx image with `public/` baked in.
-- Makefile targets: up, down, build, restart, ps, shell, artisan, composer, npm,
-  vite, migrate, fresh, test, logs and prod-* equivalents.
-- Static test suite (`npm test`) for compose files, env example, nginx config,
-  Dockerfile, php.ini files, Makefile and entrypoint helpers.
+- Production override: multi-stage build (Composer `--no-dev`, Vite build), OPcache without timestamp checks, `artisan optimize` on start, shared `storage/` volume, nginx image with `public/` baked in.
+- Makefile targets: up, down, build, restart, ps, shell, artisan, composer, npm, vite, migrate, fresh, test, logs and prod-* equivalents.
+- Static test suite (`npm test`) for compose files, env example, nginx config, Dockerfile, php.ini files, Makefile and entrypoint helpers.
