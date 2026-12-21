@@ -272,6 +272,7 @@ To deploy a new version: `git pull`, `make prod-build`, `make prod-up`, then `ma
 | Xdebug does not stop at breakpoints | Check `XDEBUG_MODE=debug` with `docker compose exec app php -i \| grep xdebug.mode`, the path mapping to `/var/www/html`, and that your firewall allows port 9003. On Linux, `host.docker.internal` comes from `extra_hosts` |
 | Vite assets 404 or HMR does not connect | Set `server.hmr.host = 'localhost'` (see [Vite](#vite)) and make sure `public/hot` is not left over from a stopped dev server |
 | Very slow responses on Windows/macOS | Keep the project in the WSL filesystem (Windows). On macOS, enable VirtioFS in Docker Desktop |
+| A slow job runs twice, or fails with `has been attempted too many times` | The worker stops a job after 60 seconds (`--timeout`), and Redis hands it out again after 90 (`REDIS_QUEUE_RETRY_AFTER`). For longer jobs raise three values in this order: `--timeout` in the `queue` command, `stop_grace_period` above it, and `REDIS_QUEUE_RETRY_AFTER` above it as well |
 | Queue does not pick up code changes | In development, `queue:listen` reloads per job. In production, deploy a new image, or run `php artisan queue:restart` |
 
 ## Security notes
