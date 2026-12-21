@@ -62,6 +62,18 @@ test('queue runs queue:work and scheduler runs schedule:work', () => {
   }
 });
 
+test('a job times out before it is retried, and before the container is stopped', () => {
+  const RETRY_AFTER = 90; // default for redis in Laravel's config/queue.php
+  const grace = parseInt(base.services.queue.stop_grace_period, 10);
+  for (const file of [base, dev]) {
+    const option = file.services.queue.command.find((arg) => arg.startsWith('--timeout='));
+    assert.ok(option, 'worker sets --timeout');
+    const timeout = Number(option.split('=')[1]);
+    assert.ok(timeout <= RETRY_AFTER - 10, `--timeout=${timeout} is too close to retry_after (${RETRY_AFTER})`);
+    assert.ok(grace >= timeout + 10, `stop_grace_period (${grace}s) is too close to --timeout=${timeout}`);
+  }
+});
+
 test('long-running services have healthchecks', () => {
   for (const name of ['app', 'nginx', 'mysql', 'redis']) {
     const hc = base.services[name].healthcheck;

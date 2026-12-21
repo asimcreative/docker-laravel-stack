@@ -37,10 +37,14 @@ services:
 
   queue:
     <<: *php
-    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    # --timeout must stay below retry_after in config/queue.php (90 seconds by
+    # default), or Redis hands a slow job to another worker while the first
+    # one is still busy with it.
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=60", "--max-time=3600"]
     # tini as PID 1: forwards SIGTERM so the worker finishes its current job.
+    # The grace period is longer than --timeout, so Docker never cuts a job off.
     init: true
-    stop_grace_period: 60s
+    stop_grace_period: 75s
 
   scheduler:
     <<: *php

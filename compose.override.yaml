@@ -24,7 +24,8 @@ services:
     <<: *dev-php
     # queue:listen boots a fresh process per job, so code changes are picked
     # up without restarting the container. Production uses queue:work.
-    command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=90"]
+    # Keep --timeout below retry_after, see compose.yaml.
+    command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=60"]
 
   scheduler:
     <<: *dev-php
