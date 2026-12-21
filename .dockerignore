@@ -13,6 +13,12 @@ Thumbs.db
 .env
 .env.*
 auth.json
+# Private keys, for example the ones `artisan passport:keys` writes.
+storage/*.key
+
+# Local SQLite databases. A fresh Laravel app creates one before you switch to
+# MySQL, and it may hold real data.
+database/*.sqlite*
 
 # Rebuilt inside the image
 node_modules
@@ -31,6 +37,7 @@ storage/framework/sessions/*
 storage/framework/testing/*
 storage/framework/views/*
 storage/logs/*
+storage/pail
 *.log
 
 # Tooling caches

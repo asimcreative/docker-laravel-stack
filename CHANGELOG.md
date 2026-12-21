@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- `.dockerignore` now leaves out private keys in `storage/` (`*.key`, for example the Laravel Passport keys) and local SQLite databases in `database/`. The production image copies the whole project, so both were baked into its layers although git ignores them. If you built and pushed such an image, replace the keys. The smoke test checks the production image for these files.
+
 ## [1.0.2] - 2026-12-17
 
 ### Fixed
