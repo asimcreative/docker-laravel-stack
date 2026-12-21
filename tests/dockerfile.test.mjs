@@ -119,6 +119,15 @@ test('.dockerignore keeps secrets and host artefacts out of images', () => {
   }
 });
 
+test('.dockerignore covers the local databases and keys that Laravel itself keeps out of git', () => {
+  // From .gitignore and database/.gitignore of a fresh Laravel app. The prod
+  // stage runs `COPY . .`, so anything not listed here ends up in the image.
+  const ignore = read('.dockerignore').split(/\r?\n/).map((l) => l.trim());
+  for (const entry of ['database/*.sqlite*', 'storage/*.key', 'storage/pail', 'auth.json']) {
+    assert.ok(ignore.includes(entry), `${entry} not ignored`);
+  }
+});
+
 test('php.ini: production OPcache never revalidates, development always does', () => {
   const prod = read('docker/php/php-prod.ini');
   const dev = read('docker/php/php-dev.ini');

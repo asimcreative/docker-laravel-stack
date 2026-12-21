@@ -279,7 +279,7 @@ To deploy a new version: `git pull`, `make prod-build`, `make prod-up`, then `ma
 - Development ports bind to `127.0.0.1` (`BIND_ADDRESS`), so your database, Redis and Mailpit are not exposed on public Wi-Fi.
 - No credentials have defaults. Compose refuses to start until you set the database passwords yourself.
 - The PHP containers run as an unprivileged user. A host UID or GID of 0 is ignored, so the app user never becomes root. Production PHP containers also set `no-new-privileges`.
-- `.env`, `auth.json`, `vendor/` and `node_modules/` are excluded from the build context by `.dockerignore`, so secrets are never baked into image layers.
+- `.env`, `auth.json`, private keys in `storage/` (`*.key`), local SQLite databases, `vendor/` and `node_modules/` are excluded from the build context by `.dockerignore`, so they are never baked into image layers. If your app uses Laravel Passport, pass its keys through `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY` in the production `.env`.
 - nginx only executes `public/index.php`. Other `.php` files return 404, dotfiles (except `.well-known`) are denied, and `server_tokens` and `X-Powered-By` are hidden.
 - Mailpit accepts any SMTP credentials and is part of the development override only. Do not expose it publicly.
 - Images follow moving major tags (`mysql:8.4`, `redis:7-alpine`, `nginx:alpine`, `php:8.4-fpm-alpine`). Rebuild regularly (`docker compose build --pull`) to pick up security fixes, or pin digests if you need reproducible builds.
@@ -313,7 +313,7 @@ composer create-project laravel/laravel /tmp/smoke-app
 tests/smoke/run.sh dev /tmp/smoke-app     # or: prod
 ```
 
-It copies the stack into the app, merges `.env.docker.example` into its `.env`, runs `docker compose build`, runs `composer install` inside the app image (dev), starts the stack with `--wait`, runs `artisan migrate`, writes and reads a value through the Redis cache, requests `/up` and `/` through nginx, checks that files written in the container belong to your user (dev), and finally removes the containers and volumes.
+It copies the stack into the app, merges `.env.docker.example` into its `.env`, runs `docker compose build`, runs `composer install` inside the app image (dev), starts the stack with `--wait`, runs `artisan migrate`, writes and reads a value through the Redis cache, requests `/up` and `/` through nginx, checks that files written in the container belong to your user (dev) and that no `.env`, key or SQLite file ended up in the image (prod), and finally removes the containers and volumes.
 
 ## FAQ
 

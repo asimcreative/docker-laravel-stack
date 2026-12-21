@@ -56,10 +56,21 @@ set_env APP_PORT "$port"
 if [ "$mode" = prod ]; then
     set_env APP_ENV production
     set_env APP_DEBUG false
+    # Files a real project may have; the image check below looks for them.
+    touch storage/oauth-private.key database/database.sqlite
 fi
 
 step "build the $mode images"
 "${compose[@]}" build
+
+if [ "$mode" = prod ]; then
+    step "no secrets or local databases in the image"
+    # The marker proves that the container ran; without it an error would pass.
+    found="$("${compose[@]}" run --rm --no-deps -T --entrypoint sh app -c \
+        'ls -d .env auth.json storage/*.key database/*.sqlite* 2>/dev/null; echo checked')"
+    [ "$found" = checked ] || { printf 'found in the image:\n%s\n' "$found" >&2; exit 1; }
+    echo "none found"
+fi
 
 if [ "$mode" = dev ]; then
     step "composer install inside the app image"
